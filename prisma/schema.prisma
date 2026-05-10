@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  userId    Int      @id @default(autoincrement()) @map("id")
+  username  String   @unique
+  email     String   @unique
+  subjectId String   @unique
+  role      Role     @default(User)
+  createdAt DateTime @default(now()) @db.Timestamptz()
+  reviews   Review[]
+  ratings   Rating[]
+
+  @@map("users")
+}
+
+model Issue {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @db.Timestamptz()
+  updatedAt DateTime @updatedAt @db.Timestamptz()
+
+  title   String
+  body    String
+  contact String
+  status  IssueStatus @default(OPEN)
+  deleted Boolean     @default(false)
+}
+
+enum IssueStatus {
+  OPEN        @map("open")
+  IN_PROGRESS @map("in_progress")
+  RESOLVED    @map("resolved")
+  WONT_FIX    @map("wont_fix")
+}
+
+enum Role {
+  User       @map("user")
+  Moderator  @map("moderator")
+  Admin      @map("admin")
+  SuperAdmin @map("super_admin")
+  Owner      @map("owner")
+}
+
+enum MediaType {
+  TV_SHOW @map("tv_show")
+  MOVIE   @map("movie")
+}
+
+model Media {
+  id     Int       @id @default(autoincrement())
+  tmdbId Int
+  type   MediaType
+
+  reviews Review[]
+  ratings Rating[]
+
+  avgRating    Float
+  totalRatings Int   @default(0)
+  totalReviews Int   @default(0)
+
+  @@unique([tmdbId, type])
+  @@index([tmdbId])
+  @@map("media")
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @db.Timestamptz()
+  updatedAt DateTime @updatedAt @db.Timestamptz()
+
+  title String?
+  body  String
+
+  user    User  @relation(fields: [userId], references: [userId])
+  userId  Int
+  media   Media @relation(fields: [mediaId], references: [id])
+  mediaId Int
+
+  @@unique([userId, mediaId])
+  @@map("reviews")
+}
+
+model Rating {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now()) @db.Timestamptz()
+  updatedAt DateTime @updatedAt @db.Timestamptz()
+
+  score Int
+
+  user    User  @relation(fields: [userId], references: [userId])
+  userId  Int
+  media   Media @relation(fields: [mediaId], references: [id])
+  mediaId Int
+
+  @@unique([userId, mediaId])
+  @@map("ratings")
+}
