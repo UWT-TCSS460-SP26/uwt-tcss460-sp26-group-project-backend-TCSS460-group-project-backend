@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 
-export const logger = (request: Request, _response: Response, next: NextFunction) => {
+export const logger = (req: Request, _res: Response, next: NextFunction) => {
   const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] ${request.method} ${request.path}`);
+
+  // eslint-disable-next-line no-console
+  console.log(`[${timestamp}] ${req.method} ${req.path}`);
   next();
 };
