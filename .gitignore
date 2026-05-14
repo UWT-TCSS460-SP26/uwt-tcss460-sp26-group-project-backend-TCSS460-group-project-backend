@@ -22,3 +22,8 @@ yarn-error.log
 
 # Coverage
 coverage/
+
+# Claude Code
+CLAUDE.md
+
+/src/generated/prisma
