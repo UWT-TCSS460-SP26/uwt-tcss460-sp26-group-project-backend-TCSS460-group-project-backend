@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 0%;
+  --foreground: 47.9 95.8% 51.8%; /* yellow-500 */
+  --accent: 47.9 95.8% 51.8%;
+  --card: 0 0% 5%;
+  --border: 47.9 95.8% 51.8% / 0.2;
+}
+
+.light-theme {
+  --background: 0 0% 100%;
+  --foreground: 142.1 76.2% 36.3%; /* neon green - green-500ish */
+  --accent: 142.1 76.2% 45.3%; /* brighter neon green */
+  --card: 0 0% 98%;
+  --border: 142.1 76.2% 36.3% / 0.2;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
