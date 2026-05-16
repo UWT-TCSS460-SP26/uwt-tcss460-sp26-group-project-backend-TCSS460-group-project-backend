@@ -2,29 +2,42 @@ openapi: 3.0.3
 info:
   title: TCSS 460 Group Project API
   description: |
-    **Team:** [Your Team Name]
-    **Deployed URL:** [Your deployed URL]
+    **Team:** Nate, Harleen, Harsimar, Jonathan
 
-    A RESTful API for the TCSS 460 group project.
+    **Description:** A RESTful API for the TCSS 460 group project, proxying TMDB data for movies and TV shows through team-designed endpoints.
+
+    **Deployed URL:** https://tcss460-team-1-api.onrender.com
   version: 0.1.0
 
 servers:
+  - url: https://tcss460-team-1-api.onrender.com
+    description: Production
   - url: http://localhost:3000
     description: Local development
 
 tags:
-  - name: General
-    description: General-purpose routes
+  - name: Health
+    description: Health check endpoints
+  - name: Movies
+    description: Movie search, popular, and detail endpoints
+  - name: TV
+    description: TV show search, popular, and detail endpoints
+  - name: Ratings
+    description: User-submitted numeric ratings for movies and TV shows
+  - name: Reviews
+    description: User-submitted text reviews for movies and TV shows
+  - name: Issues
+    description: Public bug report submission endpoints
 
 paths:
-  /hello:
+  /health:
     get:
-      tags: [General]
-      summary: Hello
-      description: Returns a greeting message.
+      tags: [Health]
+      summary: Health Check
+      description: Returns the health status of the API.
       responses:
         '200':
-          description: A greeting message
+          description: API is healthy
           content:
             application/json:
               schema:
@@ -32,4 +45,2018 @@ paths:
                 properties:
                   message:
                     type: string
-                    example: 'Hello, TCSS 460!'
+                    example: 'GOOD'
+
+  /movies/popular:
+    get:
+      tags: [Movies]
+      summary: Popular Movies
+      description: |
+        Returns the most popular movies, sorted by popularity descending.
+        Proxies TMDB's `/discover/movie` endpoint.
+      parameters:
+        - name: language
+          in: query
+          required: false
+          description: BCP-47 language tag (e.g. `en-US`, `es-ES`, `ja-JP`).
+          schema:
+            type: string
+            default: en-US
+            example: en-US
+        - name: page
+          in: query
+          required: false
+          description: 1-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Paginated list of popular movies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PopularMoviesResponse'
+        '500':
+          description: TMDB API key not configured on the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Upstream TMDB unreachable or returned an invalid body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /movies/search:
+    get:
+      tags: [Movies]
+      summary: Search Movies
+      description: |
+        Searches for movies by title. Requires the `query` parameter.
+        Proxies TMDB's `/search/movie` endpoint.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: Title to search for.
+          schema:
+            type: string
+            example: batman
+        - name: language
+          in: query
+          required: false
+          description: BCP-47 language tag (e.g. `en-US`, `es-ES`, `ja-JP`).
+          schema:
+            type: string
+            default: en-US
+            example: en-US
+        - name: page
+          in: query
+          required: false
+          description: 1-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Search results for movies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovieSearchResponse'
+        '400':
+          description: Query parameter is missing or empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: TMDB API key not configured on the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Upstream TMDB unreachable or returned an invalid body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /movies/{id}:
+    get:
+      tags: [Movies]
+      summary: Movie Details
+      description: |
+        Returns detailed information for a specific movie by TMDB ID.
+        Proxies TMDB's `/movie/{id}` endpoint.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: TMDB movie ID.
+          schema:
+            type: integer
+            example: 550
+        - name: language
+          in: query
+          required: false
+          description: BCP-47 language tag (e.g. `en-US`, `es-ES`, `ja-JP`).
+          schema:
+            type: string
+            default: en-US
+            example: en-US
+      responses:
+        '200':
+          description: Detailed movie information.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovieDetailsResponse'
+        '400':
+          description: Movie ID is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Movie not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: TMDB API key not configured on the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Upstream TMDB unreachable or returned an invalid body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tv/popular:
+    get:
+      tags: [TV]
+      summary: Popular TV Shows
+      description: |
+        Returns the most popular TV shows, sorted by popularity descending.
+        Proxies TMDB's `/discover/tv` endpoint.
+      parameters:
+        - name: language
+          in: query
+          required: false
+          description: BCP-47 language tag (e.g. `en-US`, `es-ES`, `ja-JP`).
+          schema:
+            type: string
+            default: en-US
+            example: en-US
+        - name: page
+          in: query
+          required: false
+          description: 1-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Paginated list of popular TV shows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PopularTvResponse'
+        '500':
+          description: TMDB API key not configured on the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Upstream TMDB unreachable or returned an invalid body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tv/search:
+    get:
+      tags: [TV]
+      summary: Search TV Shows
+      description: |
+        Searches for TV shows by title. Requires the `query` parameter.
+        Proxies TMDB's `/search/tv` endpoint.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: Title to search for.
+          schema:
+            type: string
+            example: game of thrones
+        - name: language
+          in: query
+          required: false
+          description: BCP-47 language tag (e.g. `en-US`, `es-ES`, `ja-JP`).
+          schema:
+            type: string
+            default: en-US
+            example: en-US
+        - name: page
+          in: query
+          required: false
+          description: 1-based page number.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Search results for TV shows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TvSearchResponse'
+        '400':
+          description: Query parameter is missing or empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: TMDB API key not configured on the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Upstream TMDB unreachable or returned an invalid body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tv/{id}:
+    get:
+      tags: [TV]
+      summary: TV Show Details
+      description: |
+        Returns detailed information for a specific TV show by TMDB ID.
+        Proxies TMDB's `/tv/{id}` endpoint.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: TMDB TV show ID.
+          schema:
+            type: integer
+            example: 1399
+        - name: language
+          in: query
+          required: false
+          description: BCP-47 language tag (e.g. `en-US`, `es-ES`, `ja-JP`).
+          schema:
+            type: string
+            default: en-US
+            example: en-US
+      responses:
+        '200':
+          description: Detailed TV show information.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TvDetailsResponse'
+        '400':
+          description: TV show ID is missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: TV show not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: TMDB API key not configured on the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Upstream TMDB unreachable or returned an invalid body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ratings:
+    post:
+      tags: [Ratings]
+      summary: Create Rating
+      description: Creates a numeric rating (0–10) for a movie or TV show, owned by the authenticated user.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingInput'
+      responses:
+        '201':
+          description: Rating created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rating'
+        '400':
+          description: Invalid rating fields or score out of range.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ratings/me:
+    get:
+      tags: [Ratings]
+      summary: Get My Ratings
+      description: Returns ratings created by the authenticated user. Uses the JWT subject claim and does not trust a client-supplied user id.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The authenticated user's ratings.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ratings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Rating'
+                required: [ratings]
+              example:
+                ratings:
+                  - id: 1
+                    userId: 1
+                    score: 8
+                    tmdbId: '1399'
+                    mediaType: tv
+                    author:
+                      id: 1
+                      displayName: 'Alice Smith'
+                    createdAt: '2026-05-12T23:28:50.970Z'
+                    updatedAt: '2026-05-12T23:28:50.970Z'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ratings/{id}:
+    get:
+      tags: [Ratings]
+      summary: Get Rating by ID
+      description: Returns a single rating by its primary key.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Rating primary key.
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '200':
+          description: The requested rating.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rating'
+        '400':
+          description: Invalid rating id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Rating not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags: [Ratings]
+      summary: Update Rating
+      description: Updates the score of a rating owned by the authenticated user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 10
+                  example: 9
+              required: [score]
+      responses:
+        '200':
+          description: Updated rating.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rating'
+        '400':
+          description: Invalid id, invalid fields, or score out of range.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller does not own this rating.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Rating not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Ratings]
+      summary: Delete Rating
+      description: Deletes a rating owned by the authenticated user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '204':
+          description: Rating deleted.
+        '400':
+          description: Invalid rating id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller does not own this rating.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Rating not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /ratings/me/items:
+    get:
+      tags: [Ratings]
+      summary: Get Current User Rated Items
+      description: Returns the authenticated user's ratings enriched with TMDB metadata.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of enriched rated items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 1
+                    score:
+                      type: integer
+                      example: 5
+                    tmdbId:
+                      type: string
+                      example: '550'
+                    mediaType:
+                      type: string
+                      example: movie
+                    tmdbMissing:
+                      type: boolean
+                      example: false
+                    author:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 1
+                        displayName:
+                          type: string
+                          example: Harleen Kaur
+                    tmdb:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          example: Fight Club
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Failed to fetch user rated items.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ratings/top-rated:
+    get:
+      tags: [Ratings]
+      summary: Get Top Rated Community Items
+      description: Returns community top-rated movies and TV shows using database aggregation and TMDB enrichment.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            example: 10
+        - name: minCount
+          in: query
+          schema:
+            type: integer
+            example: 2
+      responses:
+        '200':
+          description: Top rated media items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tmdbId:
+                      type: string
+                      example: '550'
+                    mediaType:
+                      type: string
+                      example: movie
+                    tmdbMissing:
+                      type: boolean
+                      example: false
+                    _avg:
+                      type: object
+                      properties:
+                        score:
+                          type: number
+                          example: 4.5
+                    _count:
+                      type: object
+                      properties:
+                        score:
+                          type: integer
+                          example: 10
+                    tmdb:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          example: Fight Club
+        '500':
+          description: Failed to fetch top rated items.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ratings/most-reviewed:
+    get:
+      tags: [Ratings]
+      summary: Get Most Reviewed Community Items
+      description: Returns media items with the highest number of ratings/reviews.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            example: 10
+      responses:
+        '200':
+          description: Most reviewed media items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    tmdbId:
+                      type: string
+                      example: '550'
+                    mediaType:
+                      type: string
+                      example: movie
+                    tmdbMissing:
+                      type: boolean
+                      example: false
+                    _count:
+                      type: object
+                      properties:
+                        score:
+                          type: integer
+                          example: 25
+                    tmdb:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          example: Fight Club
+        '500':
+          description: Failed to fetch most reviewed items.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ratings/media/{mediaType}/{tmdbId}:
+    get:
+      tags: [Ratings]
+      summary: List Ratings for a Media Item
+      description: Returns paginated ratings plus an aggregate average for a given TMDB media item.
+      parameters:
+        - name: mediaType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [movie, tv]
+            example: tv
+        - name: tmdbId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: '1399'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          description: Page size (capped at 50).
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Page of ratings with aggregate average.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingsListResponse'
+        '400':
+          description: Invalid mediaType or tmdbId.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /reviews:
+    post:
+      tags: [Reviews]
+      summary: Create Review
+      description: |
+        Creates a text review for a movie or TV show, owned by the authenticated user.
+        A user can only review a given (mediaType, tmdbId) once — duplicates return 409.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '201':
+          description: Review created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          description: 'Invalid review fields. Returns a `{ errors: { fieldErrors } }` envelope from Zod validation.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZodErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Caller has already reviewed this media item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /reviews/media/{mediaType}/{tmdbId}:
+    get:
+      tags: [Reviews]
+      summary: List Reviews for a Media Item
+      description: Returns paginated reviews for a given TMDB media item, newest first.
+      parameters:
+        - name: mediaType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [movie, tv]
+            example: tv
+        - name: tmdbId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: '1399'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          description: Page size (capped at 50).
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Page of reviews.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewsListResponse'
+        '400':
+          description: Invalid mediaType, tmdbId, or pagination values.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reviews/me:
+    get:
+      tags: [Reviews]
+      summary: Get My Reviews
+      description: Returns reviews written by the authenticated user. Uses the JWT subject claim and does not trust a client-supplied user id.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The authenticated user's reviews.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reviews:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Review'
+                required: [reviews]
+              example:
+                reviews:
+                  - id: 1
+                    userId: 1
+                    title: 'Brilliant'
+                    description: 'A masterpiece of modern cinema.'
+                    tmdbId: '1399'
+                    mediaType: tv
+                    author:
+                      id: 1
+                      displayName: 'Alice Smith'
+                    createdAt: '2026-05-12T23:28:50.970Z'
+                    updatedAt: '2026-05-12T23:28:50.970Z'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /reviews/{id}:
+    get:
+      tags: [Reviews]
+      summary: Get Review by ID
+      description: Returns a single review by its primary key.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            example: 1
+      responses:
+        '200':
+          description: The requested review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          description: 'Invalid review id. Returns a `{ errors: { fieldErrors } }` envelope from Zod validation.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZodErrorResponse'
+        '404':
+          description: Review not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags: [Reviews]
+      summary: Update Review
+      description: Updates the title and/or description of a review owned by the authenticated user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewUpdateInput'
+      responses:
+        '200':
+          description: Updated review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          description: Invalid id, title, or description.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller does not own this review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Review not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Reviews]
+      summary: Delete Review
+      description: Deletes a review. Allowed for the review's owner or any user with the `admin` role.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 1
+      responses:
+        '204':
+          description: Review deleted.
+        '400':
+          description: Invalid review id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller is neither the review's owner nor an admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Review not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Database error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /users/add-subject-id:
+    post:
+      summary: Link authenticated user to subjectId
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subject ID added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Failed to add subjectId
+  /details/{mediaType}/{id}/enriched:
+    get:
+      summary: Get enriched movie or TV show data
+      tags:
+        - Details
+      parameters:
+        - name: mediaType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [movie, tv]
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Combined TMDB, ratings, and reviews data
+        '400':
+          description: Invalid media type
+        '500':
+          description: Failed to fetch enriched data
+
+  /issues:
+    post:
+      tags:
+        - Issues
+      summary: Create Issue
+      description: Public bug report submission. No authentication required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIssueRequest'
+      responses:
+        '201':
+          description: Issue created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issue'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+        - Issues
+      summary: List Issues (admin)
+      description: |
+        Admin-gated. Returns a paginated list of bug reports, newest first.
+        Optionally filter by `status`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: 1-based page number.
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+          description: Page size. Capped at 50.
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [OPEN, IN_PROGRESS, RESOLVED, WONT_FIX, DUPLICATE]
+          description: Filter results to issues with this status. Omit for no filter.
+      responses:
+        '200':
+          description: Paginated issue list (newest first).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueListResponse'
+              example:
+                page: 1
+                limit: 10
+                total: 2
+                totalPages: 1
+                results:
+                  - id: 2
+                    title: 'Search returns 500 on long queries'
+                    description: 'Typing more than 200 characters into search crashes the server.'
+                    stepsToReproduce: 'Paste a 300-char string into the search bar.'
+                    reporterEmail: 'user@example.com'
+                    status: 'OPEN'
+                    createdAt: '2026-05-10T18:24:31.000Z'
+                    updatedAt: '2026-05-10T18:24:31.000Z'
+                  - id: 1
+                    title: 'Poster image 404 for older shows'
+                    description: 'Some legacy TV entries have no poster path.'
+                    stepsToReproduce: null
+                    reporterEmail: null
+                    status: 'RESOLVED'
+                    createdAt: '2026-05-08T12:00:00.000Z'
+                    updatedAt: '2026-05-09T15:00:00.000Z'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller is authenticated but not an Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /issues/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Numeric issue id.
+    get:
+      tags:
+        - Issues
+      summary: Get Issue (admin)
+      description: Admin-gated. Returns a single bug report by id.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The requested issue.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issue'
+        '400':
+          description: '`id` is not a valid integer.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller is authenticated but not an Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No issue with that id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags:
+        - Issues
+      summary: Update Issue (admin)
+      description: |
+        Admin-gated. Partial update — only fields supplied in the body are written.
+        Sending an empty body returns the issue unchanged. Unknown fields are rejected.
+        Use `status` to walk a report through the workflow:
+        `OPEN → IN_PROGRESS → RESOLVED` (or `WONT_FIX` / `DUPLICATE` as terminal states).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateIssueRequest'
+            examples:
+              statusTransition:
+                summary: Move report to IN_PROGRESS
+                value:
+                  status: 'IN_PROGRESS'
+              partialEdit:
+                summary: Fix a typo in the title only
+                value:
+                  title: 'Search returns 500 on long queries (followup)'
+              empty:
+                summary: No-op (returns existing issue unchanged)
+                value: {}
+      responses:
+        '200':
+          description: Updated issue. Same shape as `GET /issues/{id}`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issue'
+        '400':
+          description: |
+            Invalid id or invalid update body (bad status enum, empty string, unknown field).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: 'Invalid update data'
+                details:
+                  status: ['Invalid input']
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller is authenticated but not an Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No issue with that id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Issues
+      summary: Delete Issue (admin)
+      description: Admin-gated. Permanently removes a bug report.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Issue removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteIssueResponse'
+        '400':
+          description: '`id` is not a valid integer.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Caller is authenticated but not an Admin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No issue with that id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        RS256 JWT issued by Auth² (`AUTH_ISSUER`), audience `group-1-api`,
+        verified server-side via JWKS. Send as `Authorization: Bearer <token>`.
+  schemas:
+    ErrorResponse:
+      type: object
+      description: |
+        Standard error envelope returned on 4xx and 5xx responses.
+        Note: Zod-validated endpoints (`POST /reviews`, `GET /reviews/{id}`)
+        return a `ZodErrorResponse` instead.
+      properties:
+        error:
+          type: string
+          description: Human-readable description of the error.
+          example: 'Missing required query parameter: query'
+      required: [error]
+
+    PopularMovieSummary:
+      type: object
+      description: |
+        Trimmed movie shape returned by `GET /movies/popular`.
+        Maps upstream TMDB field names to our public names.
+      properties:
+        id:
+          type: integer
+          description: TMDB movie ID.
+          example: 640146
+        title:
+          type: string
+          description: Movie title (mapped from upstream `original_title`).
+          example: 'Ant-Man and the Wasp: Quantumania'
+        overview:
+          type: string
+          description: Short plot synopsis.
+          example: 'Super-Hero partners Scott Lang and Hope van Dyne...'
+        poster_path:
+          type: string
+          nullable: true
+          description: Relative poster image path. Prepend `https://image.tmdb.org/t/p/w500` for a full URL.
+          example: '/ngl2FKBlU4fhbdsrtdom9LVLBXw.jpg'
+        release_date:
+          type: string
+          format: date
+          description: Theatrical release date (ISO 8601).
+          example: '2023-02-15'
+        language:
+          type: string
+          description: Original language code (mapped from upstream `original_language`).
+          example: en
+      required: [id, title, overview, poster_path, release_date, language]
+
+    PopularMoviesResponse:
+      type: object
+      description: Envelope returned by `GET /movies/popular`.
+      properties:
+        language:
+          type: string
+          description: The BCP-47 language tag that was used for the upstream request.
+          example: en-US
+        page:
+          type: integer
+          description: Current page number.
+          example: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PopularMovieSummary'
+      required: [language, page, results]
+
+    MovieSearchResult:
+      type: object
+      description: Summary movie shape returned by `GET /movies/search`.
+      properties:
+        id:
+          type: integer
+          example: 550
+        title:
+          type: string
+          example: 'Fight Club'
+        overview:
+          type: string
+          example: 'An insomniac office worker and a devil-may-care soap maker...'
+        poster_path:
+          type: string
+          nullable: true
+          example: '/i8M6qh39uJVvP9w5ub-h0qMjFk5.jpg'
+        release_date:
+          type: string
+          format: date
+          example: '1999-10-15'
+        language:
+          type: string
+          example: en
+      required: [id, title, overview, poster_path, release_date, language]
+
+    MovieSearchResponse:
+      type: object
+      description: Envelope returned by `GET /movies/search`.
+      properties:
+        query:
+          type: string
+          example: fight
+        language:
+          type: string
+          example: en-US
+        page:
+          type: integer
+          example: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MovieSearchResult'
+      required: [query, language, page, results]
+
+    PopularTvSummary:
+      type: object
+      description: Trimmed TV show shape returned by `GET /tv/popular`.
+      properties:
+        id:
+          type: integer
+          example: 1399
+        title:
+          type: string
+          description: TV show name (mapped from upstream `original_name`).
+          example: 'Game of Thrones'
+        overview:
+          type: string
+          example: 'Seven noble families fight for control of the lands of Westeros...'
+        poster_path:
+          type: string
+          nullable: true
+          description: Relative poster image path. Prepend `https://image.tmdb.org/t/p/w500` for a full URL.
+          example: '/u3bZgnGQ9T01sWNhyveQz0wH0Hl.jpg'
+        first_air_date:
+          type: string
+          format: date
+          example: '2011-04-17'
+        language:
+          type: string
+          description: Original language code (mapped from upstream `original_language`).
+          example: en
+      required: [id, title, overview, poster_path, first_air_date, language]
+
+    PopularTvResponse:
+      type: object
+      description: Envelope returned by `GET /tv/popular`.
+      properties:
+        language:
+          type: string
+          description: The BCP-47 language tag used for the upstream request.
+          example: en-US
+        page:
+          type: integer
+          example: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PopularTvSummary'
+      required: [language, page, results]
+
+    TvSearchResult:
+      type: object
+      description: Summary TV show shape returned by `GET /tv/search`.
+      properties:
+        id:
+          type: integer
+          example: 1399
+        title:
+          type: string
+          example: 'Game of Thrones'
+        overview:
+          type: string
+          example: 'Seven noble families fight for control of the mythical land of Westeros.'
+        posterPath:
+          type: string
+          nullable: true
+          example: '/tv-poster.jpg'
+        firstAirDate:
+          type: string
+          format: date
+          example: '2011-04-17'
+        year:
+          type: integer
+          nullable: true
+          example: 2011
+        originalLanguage:
+          type: string
+          example: en
+      required: [id, title, overview, posterPath, firstAirDate, year, originalLanguage]
+
+    TvSearchResponse:
+      type: object
+      description: Envelope returned by `GET /tv/search`.
+      properties:
+        query:
+          type: string
+          example: throne
+        language:
+          type: string
+          example: en-US
+        page:
+          type: integer
+          example: 1
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TvSearchResult'
+      required: [query, language, page, results]
+
+    MovieDetailsResponse:
+      type: object
+      description: Detailed movie information returned by `GET /movies/{id}`.
+      properties:
+        id:
+          type: integer
+          example: 550
+        title:
+          type: string
+          example: 'Fight Club'
+        overview:
+          type: string
+          example: 'A ticking-time-bomb insomniac and a slippery soap salesman...'
+        poster_path:
+          type: string
+          nullable: true
+          example: '/jSziioSwPVrOy9Yow3XhWIBDjq1.jpg'
+        backdrop_path:
+          type: string
+          nullable: true
+          example: '/c6OLXfKAk5BKeR6broC8pYiCquX.jpg'
+        release_date:
+          type: string
+          format: date
+          example: '1999-10-15'
+        language:
+          type: string
+          example: en
+        rating:
+          type: number
+          format: float
+          example: 8.4
+        runtime:
+          type: integer
+          example: 139
+        genres:
+          type: array
+          items:
+            type: string
+          example: ['Drama', 'Thriller']
+      required:
+        [
+          id,
+          title,
+          overview,
+          poster_path,
+          backdrop_path,
+          release_date,
+          language,
+          rating,
+          runtime,
+          genres,
+        ]
+
+    TvDetailsResponse:
+      type: object
+      description: Detailed TV show information returned by `GET /tv/{id}`.
+      properties:
+        id:
+          type: integer
+          example: 1399
+        title:
+          type: string
+          example: 'Game of Thrones'
+        overview:
+          type: string
+          example: 'Seven noble families fight for control of the mythical land of Westeros.'
+        poster_path:
+          type: string
+          nullable: true
+          example: '/tv-poster.jpg'
+        backdrop_path:
+          type: string
+          nullable: true
+          example: '/tv-backdrop.jpg'
+        first_air_date:
+          type: string
+          format: date
+          example: '2011-04-17'
+        language:
+          type: string
+          example: en
+        rating:
+          type: number
+          format: float
+          example: 8.5
+        number_of_seasons:
+          type: integer
+          example: 8
+        number_of_episodes:
+          type: integer
+          example: 73
+        status:
+          type: string
+          example: 'Ended'
+        genres:
+          type: array
+          items:
+            type: string
+          example: ['Sci-Fi & Fantasy']
+      required:
+        [
+          id,
+          title,
+          overview,
+          poster_path,
+          backdrop_path,
+          first_air_date,
+          language,
+          rating,
+          number_of_seasons,
+          number_of_episodes,
+          status,
+          genres,
+        ]
+
+    Author:
+      type: object
+      description: Stable identity for the user who authored a review or rating.
+      properties:
+        id:
+          type: integer
+          description: Internal user id. Stable across renames.
+          example: 1
+        displayName:
+          type: string
+          description: |
+            Human-readable name. `"firstName lastName"` when both are set on the user,
+            otherwise the user's `username`.
+          example: 'Alice Smith'
+      required: [id, displayName]
+
+    Rating:
+      type: object
+      description: A user-submitted numeric rating for a TMDB media item.
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          description: ID of the user who owns this rating.
+          example: 1
+        score:
+          type: integer
+          minimum: 0
+          maximum: 10
+          example: 8
+        tmdbId:
+          type: string
+          description: TMDB identifier for the rated media item.
+          example: '1399'
+        mediaType:
+          type: string
+          enum: [movie, tv]
+          example: tv
+        author:
+          $ref: '#/components/schemas/Author'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, userId, score, tmdbId, mediaType, author]
+
+    RatingInput:
+      type: object
+      description: Request body for `POST /ratings`.
+      properties:
+        tmdbId:
+          type: string
+          example: '1399'
+        mediaType:
+          type: string
+          enum: [movie, tv]
+          example: tv
+        score:
+          type: integer
+          minimum: 0
+          maximum: 10
+          example: 8
+      required: [tmdbId, mediaType, score]
+
+    RatingsListResponse:
+      type: object
+      description: Paginated ratings list with aggregate average.
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          description: Total ratings for this media item across all pages.
+          example: 1
+        averageScore:
+          type: number
+          format: float
+          description: Average score across all ratings for this media item. `0` when there are no ratings.
+          example: 8
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rating'
+            required: [page, limit, total, averageScore, results]
+
+    Review:
+      type: object
+      description: A user-submitted text review for a TMDB media item.
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: 'Brilliant'
+        description:
+          type: string
+          example: 'A masterpiece of modern cinema.'
+        tmdbId:
+          type: string
+          example: '1399'
+        mediaType:
+          type: string
+          enum: [movie, tv]
+          example: tv
+        author:
+          $ref: '#/components/schemas/Author'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, userId, title, description, tmdbId, mediaType, author]
+
+    ReviewInput:
+      type: object
+      description: |
+        Request body for `POST /reviews`.
+        `title` is optional — if omitted, the server generates `Review of {tmdbId}`.
+        `body` is stored as the review's `description` field.
+      properties:
+        tmdbId:
+          type: string
+          minLength: 1
+          example: '1399'
+        mediaType:
+          type: string
+          enum: [movie, tv]
+          example: tv
+        title:
+          type: string
+          example: 'Brilliant'
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          description: The review text. Stored as `description` on the response.
+          example: 'A masterpiece of modern cinema.'
+      required: [tmdbId, mediaType, body]
+
+    ReviewUpdateInput:
+      type: object
+      description: |
+        Request body for `PUT /reviews/{id}`. All fields optional —
+        only provided fields are written.
+      properties:
+        title:
+          type: string
+          example: 'Brilliant (revised)'
+        description:
+          type: string
+          example: 'On rewatch, even better than I remembered.'
+
+    ReviewsListResponse:
+      type: object
+      description: Paginated reviews list for `GET /reviews/media/{mediaType}/{tmdbId}`.
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+      required: [page, limit, results]
+
+    CreateIssueRequest:
+      type: object
+      required:
+        - title
+        - description
+      properties:
+        title:
+          type: string
+          example: 'Bug title'
+        description:
+          type: string
+          example: 'Something broke'
+        stepsToReproduce:
+          type: string
+          nullable: true
+          example: 'Click button'
+        reporterEmail:
+          type: string
+          nullable: true
+          example: 'user@email.com'
+
+    Issue:
+      type: object
+      description: A bug report. Reports start in `OPEN` and move through the admin workflow.
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: 'Search returns 500 on long queries'
+        description:
+          type: string
+          example: 'Typing more than 200 characters into search crashes the server.'
+        stepsToReproduce:
+          type: string
+          nullable: true
+          example: 'Paste a 300-char string into the search bar and submit.'
+        reporterEmail:
+          type: string
+          nullable: true
+          example: 'user@example.com'
+        status:
+          type: string
+          enum: [OPEN, IN_PROGRESS, RESOLVED, WONT_FIX, DUPLICATE]
+          example: 'OPEN'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, title, description, status, createdAt, updatedAt]
+
+    IssueListResponse:
+      type: object
+      description: Paginated list of issues from `GET /issues`.
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 42
+        totalPages:
+          type: integer
+          example: 5
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+      required: [page, limit, total, totalPages, results]
+
+    UpdateIssueRequest:
+      type: object
+      description: |
+        Request body for `PATCH /issues/{id}`. All fields optional — only provided
+        fields are written. An empty body is allowed and returns the issue unchanged.
+        Unknown fields are rejected (strict).
+      properties:
+        status:
+          type: string
+          enum: [OPEN, IN_PROGRESS, RESOLVED, WONT_FIX, DUPLICATE]
+          example: 'IN_PROGRESS'
+        title:
+          type: string
+          minLength: 1
+          example: 'Search returns 500 on long queries'
+        description:
+          type: string
+          minLength: 1
+          example: 'Updated repro: only happens on queries with newlines.'
+        stepsToReproduce:
+          type: string
+          example: 'Paste a multi-line string into the search bar and submit.'
+
+    DeleteIssueResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: 'Issue deleted successfully'
+      required: [message]
+
+    ZodErrorResponse:
+      type: object
+      description: |
+        Error envelope returned when Zod validation fails (currently `POST /reviews`
+        and `GET /reviews/{id}`). Each key in `errors` is a field name and maps to
+        an array of human-readable error messages.
+      properties:
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            body: ['Review body cannot be empty']
+            mediaType: ['Invalid input']
+      required: [errors]
