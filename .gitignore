@@ -22,3 +22,21 @@ yarn-error.log
 
 # Coverage
 coverage/
+
+# Local database
+prisma/*.db
+prisma/*.db-journal
+src/generated/
+
+# AI agent
+.codex
+.claude/
+/generated/prisma
+
+/generated/prisma
+
+# Local frontend and generated binaries
+frontend/
+app
+tsx
+tcss460-group-project-backend@0.0.0
